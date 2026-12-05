@@ -6,8 +6,8 @@ import net.minecraft.client.gui.screens.Screen;
 /**
  * 切换当前 {@link Screen}。
  *
- * <p>26.3 起 {@code Minecraft#setScreen(Screen)} 改名为 {@code setScreenAndShow(Screen)}，
- * 其它版本还是旧名字。所有界面跳转都走这里，避免每个文件各写一遍条件分支。</p>
+ * <p>26.3 起 {@code Minecraft#setScreen(Screen)} 改名为 {@code setScreenAndShow(Screen)}；
+ * 所有界面跳转统一走本方法，避免每个文件各写一遍条件分支。
  */
 public final class ScreenSwap {
     private ScreenSwap() {}

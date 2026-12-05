@@ -3,12 +3,11 @@ package a90pn.p2pc.compat;
 import net.minecraft.client.Minecraft;
 
 /**
- * 跨版本贴图工具：1.21.11 把 {@code ResourceLocation} 整体改名为 {@code Identifier}
- * （工厂方法同名，只是类型名变了）；26.3 又把绘制入口换成 {@code GuiGraphicsExtractor}。
+ * 跨版本贴图工具。
  *
- * <p>用法：调用方用 {@link #parse(String)} / {@link #of(String, String)} 拿到一个
- * {@code Object} 形式的贴图 id 存着，需要判断存在性时调 {@link #exists(Object)}，
- * 需要绘制时调 {@code blit(Object graphics, ...)}。这样版本相关的类型名只出现在本文件里。</p>
+ * <p>1.21.11 把 {@code ResourceLocation} 整体改名为 {@code Identifier}（工厂方法同名）；
+ * 26.3 又把绘制入口换成 {@code GuiGraphicsExtractor}。贴图 id 统一以 {@code Object} 传递，
+ * 版本相关类型名只出现在本文件里。
  */
 public final class Textures {
     private Textures() {}
@@ -47,10 +46,8 @@ public final class Textures {
     }
 
     /**
-     * 指定源区域与总尺寸地绘制贴图。
-     *
-     * <p>{@code graphics} 可以是 1.21.x 的 {@code GuiGraphics}，也可以是 26.3 的
-     * {@code GuiGraphicsExtractor}——这里统一按 {@code Object} 接收再按版本强转。</p>
+     * 指定源区域与总尺寸绘制贴图；{@code graphics} 可为 1.21.x 的 {@code GuiGraphics}
+     * 或 26.3 的 {@code GuiGraphicsExtractor}，内部按版本强转。
      */
     public static void blit(
             Object graphics,

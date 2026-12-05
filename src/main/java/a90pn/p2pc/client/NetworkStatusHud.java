@@ -17,17 +17,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.DeltaTracker;
 
 /**
- * 右上角的联机网络状态图标队列。
- *
- * <p>只在「通过 P2PC 加入别人的世界」（{@link SculkStatues#JOIN}）时显示，房主与自己开的世界不显示。
- * 同一时刻可能有多个状态，所以这里按队列从右往左排列，每个图标配一块半透明底板保证在亮背景上也看得清。</p>
- *
- * <p>当前支持的状态（对应 {@code assets/p2pc/textures/gui/} 下的贴图）：</p>
- * <ul>
- *   <li>{@code loading_frames.png}：隧道还没建立起来（STARTING），转圈动画；</li>
- *   <li>{@code alternate_node.png}：连接从直连切到了中继（走备用节点），切换后短暂显示；</li>
- *   <li>{@code high_ping.png}：当前最佳连接的 RTT 超过阈值。</li>
- * </ul>
+ * 右上角联机网络状态图标队列，仅在通过 P2PC 加入世界（{@link SculkStatues#JOIN}）时显示。
+ * 多个状态按队列从右往左排列，每个图标带半透明底板。
+ * 贴图：loading_frames.png（打洞中转圈）、alternate_node.png（直连切中继后短暂显示）、high_ping.png（RTT 超阈值）。
  */
 //? if fabric {
 //? if <26.3 {
@@ -38,18 +30,13 @@ public final class NetworkStatusHud implements net.fabricmc.fabric.api.client.re
 //?} else {
 /*public final class NetworkStatusHud {
 *///?}
-    /** 共享实例：Fabric 的回调接口需要对象，NeoForge 的 RenderGuiEvent 直接调静态单例。 */
+    /** 共享实例：Fabric 回调需要对象，NeoForge 事件直接调它。 */
     public static final NetworkStatusHud INSTANCE = new NetworkStatusHud();
 
-    /** 单个图标的逻辑尺寸（像素）。 */
     private static final int ICON = 16;
-    /** 图标之间的间距。 */
     private static final int GAP = 2;
-    /** 距离屏幕右上角的边距。 */
     private static final int MARGIN = 4;
-    /** RTT 超过这个值就算「高延迟」。 */
     private static final long HIGH_PING_MS = 200L;
-    /** 切到中继后「备用节点」图标保留多久。 */
     private static final long ALTERNATE_HOLD_MS = 4000L;
 
     private static final Object HIGH_PING_ICON =
@@ -57,20 +44,18 @@ public final class NetworkStatusHud implements net.fabricmc.fabric.api.client.re
     private static final Object ALTERNATE_NODE_ICON =
             Textures.parse("p2pc:textures/gui/alternate_node.png");
 
-    /** 上一次的最佳路径是否走中继；用来检测「直连 → 中继」的切换。 */
+    /** 上一次最佳路径是否走中继，用于检测直连 → 中继切换。 */
     private boolean lastRelay;
     private boolean hasLastRelay;
-    /** 「备用节点」图标要保留到什么时候（毫秒时间戳）。 */
+    /** 「备用节点」图标的保留截止时间（毫秒时间戳）。 */
     private long alternateNodeUntil;
-    /** 加载动画是否已经 restart 过，避免每帧都重置到第 0 帧。 */
+    /** 加载动画是否已 restart，避免每帧重置到第 0 帧。 */
     private boolean loadingStarted;
 
-    /** 复用同一个队列，避免每帧都新建 List（HUD 每帧都会调）。 */
+    /** 复用同一个队列，避免 HUD 每帧新建 List。 */
     private final List<Object> queue = new ArrayList<>(3);
 
-    /**
-     * Fabric 的 HUD 回调。只画图标，不拦截任何输入。
-     */
+    /** Fabric 的 HUD 回调，只画图标，不拦截输入。 */
     //? if fabric {
     //? if <26.3 {
     @Override
@@ -100,20 +85,17 @@ public final class NetworkStatusHud implements net.fabricmc.fabric.api.client.re
             x -= ICON;
             Gfx.fill(guiGraphics, x - 1, y - 1, x + ICON + 1, y + ICON + 1, 0x66000000);
             if (texture == null) {
-                // null 代表「加载中」，走多帧动画
+                // null 表示加载中，走多帧动画
                 AnimSheet.LOADING.draw(guiGraphics, x, y, ICON, ICON);
             } else {
-                // 源图是 64×64，画到 16×16；GUI 贴图是最近邻采样，缩小后仍然是清晰的像素图标
+                // 源图 64×64 缩放到 16×16；GUI 贴图最近邻采样，缩小后仍是清晰像素。
                 Textures.blit(guiGraphics, texture, x, y, ICON, ICON, 0.0F, 0.0F, 64, 64, 64, 64);
             }
             x -= GAP;
         }
     }
 
-    /**
-     * 根据当前隧道状态收集要显示的状态图标（左→右的顺序即队列顺序）。
-     * 没有联机、不在加入状态时返回空列表并清空内部状态。
-     */
+    /** 按左→右顺序收集当前应显示的状态图标；未联机或非加入状态时清空状态并返回空列表。 */
     private List<Object> collectQueue() {
         queue.clear();
         P2PC mod = P2PC.getInstance();
@@ -155,7 +137,7 @@ public final class NetworkStatusHud implements net.fabricmc.fabric.api.client.re
                 relay = best.isRelay();
                 highPing = best.rttMs() >= HIGH_PING_MS;
             }
-            // 直连 → 中继：说明直连断了、切到备用节点，图标保留几秒提醒玩家
+            // 直连切到中继时保留「备用节点」图标数秒。
             if (this.hasLastRelay && !this.lastRelay && relay) {
                 this.alternateNodeUntil = Time.millis() + ALTERNATE_HOLD_MS;
             }
@@ -168,7 +150,7 @@ public final class NetworkStatusHud implements net.fabricmc.fabric.api.client.re
                 this.loadingStarted = true;
                 AnimSheet.LOADING.restart();
             }
-            // null 是「加载中」的占位，见 render
+            // null 是加载中的占位，见 render
             queue.add(null);
         }
         if (Time.millis() < this.alternateNodeUntil) {

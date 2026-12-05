@@ -3,13 +3,10 @@ package a90pn.p2pc.compat;
 /**
  * 跨版本变换工具。
  *
- * <ul>
- *   <li>1.21.11 把 {@code GuiGraphics.pose()} 的返回类型从 {@code PoseStack} 换成了
- *       {@code org.joml.Matrix3x2fStack}，入栈/出栈方法改名成 pushMatrix/popMatrix；</li>
- *   <li>26.3 把 {@code GuiGraphics} 换成了 {@code GuiGraphicsExtractor}。</li>
- * </ul>
- *
- * <p>所以这里统一用 {@code Object} 接收绘制对象，按版本强转。</p>
+ * <p>1.21.11 把 {@code GuiGraphics.pose()} 的返回类型从 {@code PoseStack} 换成了
+ * {@code org.joml.Matrix3x2fStack}，入栈/出栈改名为 pushMatrix/popMatrix；26.3 又把
+ * {@code GuiGraphics} 换成 {@code GuiGraphicsExtractor}。因此统一用 {@code Object}
+ * 接收绘制对象，按版本强转。
  */
 public final class Render {
     private Render() {}

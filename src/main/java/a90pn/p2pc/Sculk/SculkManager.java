@@ -9,25 +9,13 @@ import java.util.concurrent.TimeUnit;
 /**
  * sculk 隧道的唯一管理器（进程内一个，挂在 {@link a90pn.p2pc.P2PC} 上）。
  *
- * <p>状态机：{@code AVAILABLE}（刚启动 / 刚复位）→ {@code JOIN} 或 {@code HOST}（隧道运行中）
- * → {@code close()} 回到 {@code IDLE}；{@code ERROR} 是「出过错、需要先 close() 复位」的中间态。
+ * <p>状态机：{@code AVAILABLE} → {@code JOIN}/{@code HOST} → {@code IDLE}，{@code ERROR} 为需先
+ * {@code close()} 复位的中间态；{@code close()} 幂等且同步，先关订阅、再停隧道（最多等 2 秒）、最后关服务对象，
+ * 断线、退出世界同样会触发它。
  *
- * <p>生命周期约定：
- * <ul>
- *   <li>{@link #watch(ClientEvent)} 由 join/host 内部启动，事件在守护线程上回调，
- *       UI 侧记得用 {@code Minecraft.execute} 切回客户端线程；</li>
- *   <li>{@link #close()} 幂等且同步：关订阅 → 停隧道 → 关服务对象 → 清空状态；</li>
- *   <li>连接被拒、断线、退出世界都会走到 close()，别假设「隧道一直活着」。</li>
- * </ul>
- *
- * <p>线程模型（改这里之前先读）：
- * <ul>
- *   <li>{@link #status} / {@link #tunnelStatus} 会被事件线程写、客户端线程读，所以是 volatile；</li>
- *   <li>事件回调（{@code clientEvent}）是界面代码，可能抛异常，统一走 {@link #emit}
- *       吞掉并记日志——否则一次 UI 异常就会把事件泵线程打死；</li>
- *   <li>不要在事件线程里直接 {@code close()}：停隧道最多阻塞 2 秒，而且订阅端自己
- *       close 时 interrupt 会打断当前线程。收尾统一用 {@link #closeAsync()}。</li>
- * </ul>
+ * <p>线程约定：{@link #status} / {@link #tunnelStatus} 跨线程读写，故为 volatile；事件回调在守护线程上执行，
+ * 界面需自行用 {@code Minecraft.execute} 切回客户端线程，回调抛出的异常由 {@link #emit} 吞掉以免事件泵线程退出；
+ * 事件线程内不要直接 {@code close()}，用 {@link #closeAsync()}。
  */
 public class SculkManager {
 
@@ -85,8 +73,8 @@ public class SculkManager {
         }
         status = SculkStatues.JOIN;
         this.joinOptions = joinOptions;
-        // startJoin 失败（邀请码过期、端点不可用……）时不会有事件回来，
-        // 这里主动收尾并回报错误，免得界面只能干等 45 秒超时。
+        // startJoin 失败（邀请码过期、端点不可用等）不会有事件回来，主动收尾并回报错误，
+        // 避免界面一直等到 45 秒超时。
         tunnelService.startJoin(joinOptions).whenComplete((ignored, error) -> {
             if (error != null) {
                 reportStartFailure(event, "加入失败", error);
@@ -111,7 +99,7 @@ public class SculkManager {
         }
         status = SculkStatues.HOST;
         this.hostOptions = hostOptions;
-        // 同 join：启动失败要自己收尾，别让界面停在「正在创建隧道…」。
+        // 同 join：启动失败要主动收尾，避免界面停在「正在创建隧道…」。
         tunnelService.startHost(hostOptions).whenComplete((ignored, error) -> {
             if (error != null) {
                 reportStartFailure(event, "创建房间失败", error);
@@ -122,9 +110,7 @@ public class SculkManager {
 
     /**
      * startJoin / startHost 的 future 失败时收尾：复位状态、通知界面、清理隧道。
-     *
-     * <p>清理放到守护线程里做——{@code close()} 会 {@code stop().get(2s)}，
-     * 而这里已经在 FFI 的执行线程上，直接调用可能把线程卡住两秒。
+     * 清理放到守护线程，因为 {@code close()} 会 {@code stop().get(2s)}，在 FFI 执行线程上直调会卡住两秒。
      */
     private void reportStartFailure(ClientEvent event, String message, Throwable error) {
         Throwable cause = error instanceof java.util.concurrent.CompletionException && error.getCause() != null
@@ -145,10 +131,8 @@ public class SculkManager {
     }
 
     /**
-     * 向界面回调一次事件；界面代码抛异常只记录，绝不让事件泵线程挂掉。
-     *
-     * <p>注意先读一次 {@link #status}：回调里可能顺手关闭隧道（把状态改成 IDLE），
-     * 用快照保证上报的状态是「事件发生那一刻」的状态。
+     * 向界面回调一次事件；界面异常只记日志，不让事件泵线程挂掉。
+     * 回调内可能关闭隧道改写状态，因此传入状态快照，保证上报的是事件发生时的状态。
      */
     private void emit(ClientEvent event, MassageKind kind, String message, String reason) {
         try {
@@ -171,8 +155,8 @@ public class SculkManager {
             isWatching = false;
 
             if (tunnelService != null) {
-                // 先停隧道（最多等 2 秒），再关掉服务对象本身；
-                // TunnelService 是 UniFFI 生成的原生对象，不 close() 就要等 GC 才释放句柄。
+                // 先停隧道（最多等 2 秒）再关服务对象；TunnelService 是 UniFFI 原生对象，
+                // 不 close() 要等 GC 才释放句柄。
                 TunnelService service = tunnelService;
                 tunnelService = null;
                 try {
@@ -205,14 +189,14 @@ public class SculkManager {
                 try {
                     handleUpdate(tunnelUpdate, event);
                 } catch (RuntimeException error) {
-                    // 事件处理/界面回调出错不能把泵线程带走：记日志、复位状态、收隧道。
+                    // 事件处理或界面回调出错不能让泵线程退出：记日志、复位、收尾。
                     logger.error("[p2pc] 处理隧道事件时异常", error);
                     status = SculkStatues.AVAILABLE;
                     closeAsync();
                 }
             });
         } catch (RuntimeException error) {
-            // 订阅都没建起来（原生库/服务对象异常）：复位标记，下次还能再试。
+            // 订阅未建立（原生库/服务对象异常）：复位标记，下次可重试。
             isWatching = false;
             logger.error("[p2pc] 启动事件订阅失败", error);
             return;
@@ -239,7 +223,7 @@ public class SculkManager {
             case AUTH_FAILED -> {
                 logger.error("鉴权失败：{}", tunnelEvent.message());
                 emit(event, MassageKind.ERROR, "鉴权失败", tunnelEvent.message());
-                // 鉴权失败后隧道已经不可用，复位到「可重试」并回收；否则会一直停在 JOIN 状态。
+                // 鉴权失败后隧道不可用，复位到可重试并回收，否则会一直停在 JOIN 状态。
                 status = SculkStatues.AVAILABLE;
                 closeAsync();
             }

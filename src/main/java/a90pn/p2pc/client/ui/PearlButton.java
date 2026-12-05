@@ -6,10 +6,8 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 
 /**
- * 标题界面里的「加入世界」按钮：直接用贴图绘制，按状态切换三态贴图。
- *
- * <p>贴图是 20x20 的完整按钮（含外框和末影珍珠图标），所以控件尺寸固定为 20x20，
- * 既保持像素清晰，也和原版按钮行的高度对齐。</p>
+ * 标题界面的「加入世界」按钮：用 20×20 贴图绘制，按状态切换三态。
+ * 贴图含外框和末影珍珠图标，尺寸固定以保持像素清晰并与原版按钮行对齐。
  */
 public class PearlButton extends Button {
     private static final int SIZE = 20;

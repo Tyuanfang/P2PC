@@ -7,10 +7,9 @@ import net.minecraft.util.FormattedCharSequence;
 /**
  * 跨版本绘制工具。
  *
- * <p>26.3 起 Minecraft 把整个 GUI 绘制入口从 {@code GuiGraphics} 换成了
- * {@code GuiGraphicsExtractor}，并且把文字绘制方法从 {@code drawString/drawCenteredString}
- * 改名成了 {@code text/centeredText}。为了让同一份界面代码在 1.21.1 / 1.21.11 / 26.3
- * 都能编译，这里统一用 {@code Object} 接收绘制对象，内部按版本分支。</p>
+ * <p>26.3 把 GUI 绘制入口从 {@code GuiGraphics} 换成 {@code GuiGraphicsExtractor}，文字方法
+ * {@code drawString/drawCenteredString} 改名为 {@code text/centeredText}。为让同一份界面代码在
+ * 1.21.1 / 1.21.11 / 26.3 都能编译，统一用 {@code Object} 接收绘制对象，内部按版本分支。
  */
 public final class Gfx {
     private Gfx() {}
@@ -47,12 +46,8 @@ public final class Gfx {
     }
 
     /**
-     * 把颜色补成不透明的 ARGB。
-     *
-     * <p>1.21.11 起 {@code GuiGraphics.drawString} 会先算 {@code ARGB.alpha(color)}，
-     * alpha 为 0 就直接 return（整段文字丢弃）；而 1.21.1 及更早的版本会把「不带 alpha
-     * 的 0xRRGGBB」当成不透明处理。为了同一份代码在两个版本上表现一致，这里统一把
-     * 没有 alpha 的颜色补成 {@code 0xFFRRGGBB}。</p>
+     * 补成不透明的 ARGB：1.21.11 起 {@code drawString} 对 alpha==0 直接丢弃整段文字，
+     * 而 1.21.1 及更早把不带 alpha 的 {@code 0xRRGGBB} 当不透明处理。
      */
     private static int opaqueColor(int color) {
         return (color & 0xFF000000) == 0 ? (color | 0xFF000000) : color;

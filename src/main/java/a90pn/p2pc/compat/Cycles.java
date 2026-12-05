@@ -8,8 +8,8 @@ import net.minecraft.network.chat.Component;
 /**
  * 跨版本的 {@link CycleButton} 构造工具。
  *
- * <p>1.21.11 起 {@code CycleButton.builder} 的初始值改成了构造时必传的第二个参数，
- * 不再是 1.21.1 那样链式 {@code .withInitialValue(...)}。这里把差异收在一个方法里。</p>
+ * <p>1.21.11 起 {@code CycleButton.builder} 的初始值改为构造时必传的第二个参数，
+ * 不再是 1.21.1 的链式 {@code .withInitialValue(...)}。
  */
 public final class Cycles {
     private Cycles() {}

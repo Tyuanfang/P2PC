@@ -55,8 +55,7 @@ public class P2PC {
 	public static P2PC instance;
 
 	{
-		// 每个加载器都会实例化这个类（Fabric 的入口 / Forge、NeoForge 的 @Mod 类），
-		// 实例化时就把单例挂上，getInstance() 在后续任何阶段都可用。
+		// 各加载器都会实例化本类（Fabric 入口 / Forge、NeoForge 的 @Mod），实例化时挂上单例供后续阶段取用。
 		instance = this;
 	}
 
@@ -69,7 +68,7 @@ public class P2PC {
 		instance.sculkManager = new SculkManager();
 	}
 
-	/** 生成 {@code p2pc:<path>} 的资源 id（返回 Object 以跨版本兼容 ResourceLocation / Identifier）。 */
+	/** 生成 {@code p2pc:<path>} 资源 id；返回 Object 以兼容 ResourceLocation / Identifier 改名。 */
 	public static Object id(String path) {
 		return Textures.of(MOD_ID, path);
 	}
@@ -79,10 +78,8 @@ public class P2PC {
 	}
 
 	/**
-	 * 当前隧道管理器；模组还没初始化（或初始化失败）时返回 {@code null}。
-	 *
-	 * <p>事件线程、HUD、界面代码都在很早期就可能被调到，直接
-	 * {@code getInstance().getSculkManager()} 会空指针，所以统一走这个入口。</p>
+	 * 当前隧道管理器；未初始化时返回 {@code null}。
+	 * 事件线程、HUD 和界面可能在早期调用，统一经本入口取用以避免空指针。
 	 */
 	public static SculkManager manager() {
 		P2PC mod = instance;

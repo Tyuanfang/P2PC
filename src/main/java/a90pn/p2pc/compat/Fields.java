@@ -5,8 +5,8 @@ import net.minecraft.client.gui.components.EditBox;
 /**
  * 输入框的输入约束。
  *
- * <p>26.3 起 {@code EditBox#setFilter} 被移除，只剩下用于显示的 {@code addFormatter}，
- * 所以新版本改用 responder 把非数字字符过滤掉。</p>
+ * <p>26.3 移除了 {@code EditBox#setFilter}，只保留用于显示的 {@code addFormatter}，
+ * 新版本改用 responder 过滤非数字字符。
  */
 public final class Fields {
     private Fields() {}

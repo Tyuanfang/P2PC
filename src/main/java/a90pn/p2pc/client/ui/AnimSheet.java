@@ -5,18 +5,9 @@ import a90pn.p2pc.compat.Time;
 import net.minecraft.client.Minecraft;
 
 /**
- * 横向 sprite sheet 播放器：把一张「N 帧并排」的 PNG 按时间切帧画到 GUI 上。
- *
- * <p>贴图约定：所有帧水平排列、等宽等高、帧与帧之间没有间隙；第一帧从左上角开始。
- * 贴图路径写在 {@link #BUNDLE} 里，文件需放在
- * {@code assets/p2pc/textures/anim/<file>.png}，例如
- * {@code p2pc:textures/anim/portal_build.png}。</p>
- *
- * <p>贴图缺失时 {@link #available()} 返回 {@code false}，调用方应当退回到原先的程序化绘制，
- * 这样即使资源没打进 jar 也不会出现紫黑格子。</p>
- *
- * <p>注意：Minecraft 的 GUI 贴图默认是最近邻采样，所以把 16 像素一格的美术放大到 40 多像素
- * 仍然是清晰的像素块，不会糊。</p>
+ * 横向 sprite sheet 播放器：把「N 帧并排」的 PNG 按时间切帧绘制到 GUI。
+ * 帧水平等宽排列、无间隙，文件放在 {@code assets/p2pc/textures/anim/<file>.png}。
+ * 贴图缺失时 {@link #available()} 返回 false，调用方应退回程序化绘制；GUI 贴图最近邻采样，放大后仍是清晰像素。
  */
 public final class AnimSheet {
     /** 传送门逐块搭建：16 帧，每帧 4×5 个 16px 方块。 */
@@ -32,14 +23,11 @@ public final class AnimSheet {
     public static final AnimSheet TNT_BLAST = new AnimSheet(
             "p2pc:textures/anim/tnt_blast.png", 128, 128, 14, 55, false);
 
-    /**
-     * 右上角状态栏的「加载中」转圈：源文件是 {@code loading.gif}（64 帧 × 16×16，每帧 20ms），
-     * 这里用 {@code tools/anim/convert_loading_gif.py} 转成横向 sprite sheet 再播放。
-     */
+    /** 右上角状态栏的加载转圈；源文件 loading.gif（64 帧 × 16×16，每帧 20ms）由 {@code tools/anim/convert_loading_gif.py} 转为横向 sprite sheet。 */
     public static final AnimSheet LOADING = new AnimSheet(
             "p2pc:textures/gui/loading_frames.png", 16, 16, 64, 20, true);
 
-    /** 贴图 id（Object 是为了跨版本兼容 ResourceLocation / Identifier 的改名）。 */
+    /** 贴图 id；Object 用于跨版本兼容 ResourceLocation / Identifier 改名。 */
     private final Object texture;
     private final int frameWidth;
     private final int frameHeight;
@@ -47,7 +35,7 @@ public final class AnimSheet {
     private final int frameMs;
     private final boolean loop;
 
-    /** 第一次查询过资源是否存在之后就缓存结果，避免每帧都问一遍资源管理器。 */
+    /** 资源存在性只查询一次并缓存，避免每帧访问资源管理器。 */
     private Boolean available;
 
     private long startedAt;
@@ -62,7 +50,7 @@ public final class AnimSheet {
         this.loop = loop;
     }
 
-    /** 贴图是否真的在资源包里；用来决定走贴图动画还是退回程序化绘制。 */
+    /** 贴图是否在资源包中，决定走贴图动画还是程序化绘制。 */
     public boolean available() {
         if (available == null) {
             available = Textures.exists(texture);
@@ -70,18 +58,17 @@ public final class AnimSheet {
         return available;
     }
 
-    /** 从头开始播放（多次调用等价于重置到第一帧）。 */
+    /** 从头播放（等价于重置到第一帧）。 */
     public void restart() {
         this.started = true;
         this.startedAt = Time.millis();
     }
 
-    /** 是否已经播放完（非循环动画到最后一帧之后为 true；循环动画永远 false）。 */
+    /** 是否已播完；非循环动画到最后一帧后为 true，循环动画恒为 false。 */
     public boolean finished() {
         return !loop && started && elapsedFrame() >= frames;
     }
 
-    /** 当前应该显示的帧下标（0..frames-1）。 */
     public int currentFrame() {
         if (!started) {
             return 0;
@@ -93,7 +80,6 @@ public final class AnimSheet {
         return Math.min(index, frames - 1);
     }
 
-    /** 已经走过的帧数（不受循环影响）。 */
     private int elapsedFrame() {
         if (!started) {
             return 0;
@@ -103,7 +89,7 @@ public final class AnimSheet {
         return (int) Math.min(index, Integer.MAX_VALUE);
     }
 
-    /** 直接画某一帧（不做时间推进）。 */
+    /** 直接画指定帧，不推进时间。 */
     public void drawFrame(Object guiGraphics, int x, int y, int width, int height, int frameIndex) {
         if (!available()) {
             return;
@@ -119,17 +105,14 @@ public final class AnimSheet {
                 frames * frameWidth, frameHeight);
     }
 
-    /** 按内部时钟画当前帧。 */
     public void draw(Object guiGraphics, int x, int y, int width, int height) {
         drawFrame(guiGraphics, x, y, width, height, currentFrame());
     }
 
-    /** 贴图的原始帧尺寸，方便调用方换算放大倍数。 */
     public int frameWidth() {
         return frameWidth;
     }
 
-    /** 贴图的原始帧尺寸，方便调用方换算放大倍数。 */
     public int frameHeight() {
         return frameHeight;
     }

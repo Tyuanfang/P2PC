@@ -20,10 +20,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.GameType;
 
 /**
- * 创建房间：原版「对局域网开放」的完整替代品。
- *
- * <p>原版的三项（游戏模式、允许作弊、端口）都在，另外加上 P2PC 自己的：
- * 允许离线玩家、PvP、服务器描述（MOTD）。创建后把隧道挂到同一个端口上，</p>
+ * 创建房间页：原版「对局域网开放」的替代品，保留游戏模式、允许作弊和端口，另加允许离线玩家、PvP 与 MOTD。
+ * 创建后把隧道挂到同一个端口。
  */
 public class HostUI extends BaseScreen {
     private static final int COLUMN = 150;
@@ -63,7 +61,6 @@ public class HostUI extends BaseScreen {
         this.rightX = this.leftX + COLUMN + GAP;
         this.top = this.height / 2 - 96;
 
-        // 第一行：游戏模式 / 允许作弊
         this.addRenderableWidget(Cycles.cycle(this::gameModeName, this.gameMode,
                 this.leftX, this.top, COLUMN, 20, Component.literal("游戏模式"),
                 (button, value) -> this.gameMode = value,
@@ -73,7 +70,6 @@ public class HostUI extends BaseScreen {
                 .create(this.rightX, this.top, COLUMN, 20, Component.literal("允许作弊"),
                         (button, value) -> this.allowCheats = value));
 
-        // 第二行：端口 / 服务器描述
         this.portBox = new EditBox(this.font, this.leftX, this.top + 42, COLUMN, 20, Component.literal("端口"));
         this.portBox.setMaxLength(5);
         this.portBox.setValue(Integer.toString(HostSettings.lastPort()));
@@ -87,7 +83,6 @@ public class HostUI extends BaseScreen {
         this.motdBox.setHint(Component.literal("服务器描述（MOTD）").withStyle(net.minecraft.ChatFormatting.GRAY));
         this.addRenderableWidget(this.motdBox);
 
-        // 第三行：对其他玩家的设置
         this.addRenderableWidget(CycleButton.onOffBuilder(this.offline)
                 .withTooltip(value -> net.minecraft.client.gui.components.Tooltip.create(value
                         ? Component.literal("关闭正版验证：没有正版账号的玩家也能进来")
@@ -99,7 +94,6 @@ public class HostUI extends BaseScreen {
                 .create(this.rightX, this.top + 100, COLUMN, 20, Component.literal("启用 PvP"),
                         (button, value) -> this.pvp = value));
 
-        // 底部：创建 / 返回
         this.addRenderableWidget(Button.builder(Component.literal("创建房间"), button -> this.startRoom())
                 .bounds(this.width / 2 - 110, this.top + 140, 220, 20)
                 .build());
@@ -174,7 +168,7 @@ public class HostUI extends BaseScreen {
                 return;
             }
         } else {
-            // 已经开放过局域网：沿用原端口（游戏模式/作弊以首次开放为准）。
+            // 已经开放过局域网：沿用原端口，游戏模式和作弊设置以首次开放为准。
             actualPort = server.getPort();
             this.portBox.setValue(Integer.toString(actualPort));
         }
@@ -184,10 +178,10 @@ public class HostUI extends BaseScreen {
             motd = "P2PC 房间";
         }
 
-        // 对应 MCWiFiPnP 的 Config.applyTo：正版验证 / PvP / MOTD。
+        // 同步正版验证 / PvP / MOTD 到集成服务器；先记下原正版验证设置供停止房间时恢复。
         boolean previousOnlineMode = server.usesAuthentication();
         server.setUsesAuthentication(!this.offline);
-        // 1.21.11 起原版删掉了 setPvpAllowed，这个开关在新版本上不生效
+        // 1.21.11 起原版移除了 setPvpAllowed，该开关在新版本不生效
         //? if <1.21.11 {
         server.setPvpAllowed(this.pvp);
         //?}
@@ -213,7 +207,7 @@ public class HostUI extends BaseScreen {
         Gfx.centeredText(guiGraphics, this.font, Component.literal("创建房间"), this.width / 2, titleY,
                 0xFFFFFF);
 
-        // 原版「对局域网开放」的排版：标签在上、控件在下，两列对称。
+        // 原版「对局域网开放」布局：标签在上、控件在下，两列对称。
         int label = 0xA0A0A0;
         Gfx.text(guiGraphics, this.font, "游戏模式", this.leftX, this.top - 11, label);
         Gfx.text(guiGraphics, this.font, "允许作弊", this.rightX, this.top - 11, label);

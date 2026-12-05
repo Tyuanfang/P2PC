@@ -47,18 +47,13 @@ import a90pn.p2pc.ffi.TunnelUpdate;
 import a90pn.p2pc.ffi.UniffiInitializer;
 
 /**
- * sculk 联机内核的 Java 入口
+ * sculk 联机内核的 Java 入口，收拢常用入口、参数构造、事件泵与原生库加载。
  *
  * <p>底层是 uniffi-bindgen-java 从 {@code ffi/src/sculk_ffi.udl} 生成的 Panama FFM 绑定
- * （包 {@code a90pn.pepc.ffi}）；本类把常用入口、参数构造、事件泵和多平台原生库加载
- * 收拢在一个门面里。
+ * （包 {@code a90pn.p2pc.ffi}）。原生库按平台放在 {@code /natives/<平台标识>/}，首次调用时解包到
+ * 临时目录，经 {@code uniffi.component.sculk_ffi.libraryOverride} 交给生成代码加载。
  *
- * <p>原生库：jar 内按平台放在 {@code /natives/<平台标识>/}（windows-x86_64、
- * linux-x86_64、linux-aarch64、macos-x86_64、macos-aarch64）；首次调用时解包到临时
- * 目录并通过 {@code uniffi.component.sculk_ffi.libraryOverride} 交给生成代码加载。
- *
- * <p>要求 Java 22+，运行时加 {@code --enable-native-access=ALL-UNNAMED}
- * （22/23 必需，24+ 只是消警告）。
+ * <p>要求 Java 22+，运行时加 {@code --enable-native-access=ALL-UNNAMED}（22/23 必需，24+ 仅消除警告）。
  */
 public final class SculkClient {
     /** 生成代码读取的库路径覆盖属性（namespace = sculk_ffi）。 */
@@ -69,13 +64,9 @@ public final class SculkClient {
     private SculkClient() {
     }
 
-    // ------------------------------------------------------------------ 原生库
-
     /**
-     * 加载原生库（幂等）。必须在首次触碰任何生成绑定之前调用；模组初始化时调一次即可。
-     *
-     * <p>也可以事先设置 {@code -Duniffi.component.sculk_ffi.libraryOverride=<绝对路径>}
-     * 让它直接加载指定文件（调试用）。
+     * 加载原生库（幂等）。必须在首次触碰任何生成绑定之前调用，模组初始化时调一次即可。
+     * 也可预置 {@code -Duniffi.component.sculk_ffi.libraryOverride=<绝对路径>} 直接加载指定文件（调试用）。
      */
     public static synchronized void ensureLoaded() {
         if (loaded) {
@@ -149,8 +140,6 @@ public final class SculkClient {
         }
     }
 
-    // ------------------------------------------------------------------ 常量 / 探测
-
     /** Minecraft 服务端标准端口（Rust 侧 DEFAULT_MC_PORT）。 */
     public static int defaultMcPort() {
         ensureLoaded();
@@ -174,12 +163,10 @@ public final class SculkClient {
         SculkFfi.probeServer(addr, timeoutMs);
     }
 
-    // ------------------------------------------------------------------ 密钥 / 标识 / 令牌
-
     /*
-     * 这里的 SecretKey / ServiceId / AccessToken 都是 UniFFI 生成的「原生对象」：
-     * 每个实例在 Rust 侧持有一个句柄，必须 close() 才会立刻释放（不 close 只能等 GC）。
-     * 我们只要里面的字节/字符串，所以统一用 try-with-resources 用完即关。
+     * SecretKey / ServiceId / AccessToken 都是 UniFFI 生成的原生对象：每个实例在 Rust 侧
+     * 持有一个句柄，必须 close() 才会立刻释放（不 close 只能等 GC）。本类只取字节/字符串，
+     * 统一用 try-with-resources 用完即关。
      */
 
     /** 生成新的 32 字节节点密钥。 */
@@ -223,12 +210,8 @@ public final class SculkClient {
         }
     }
 
-    // ------------------------------------------------------------------ 分享 URI
-
     /**
-     * 解析 {@code sculk://join/v1/...} 分享串。
-     *
-     * <p><b>调用方负责关闭</b>：返回值是原生对象，用完请 {@code try (JoinUri uri = ...)}。
+     * 解析 {@code sculk://join/v1/...} 分享串；返回值是原生对象，调用方负责 close()。
      */
     public static JoinUri parseJoinUri(String uri) throws ScuLkException {
         ensureLoaded();
@@ -249,8 +232,6 @@ public final class SculkClient {
     public static String joinUriRelayUrl(JoinUri uri) {
         return uri.relayUrl();
     }
-
-    // ------------------------------------------------------------------ 单隧道（TunnelService）
 
     /** Host 端行为配置。 */
     public static HostConfig hostConfig(long eventDelayMs, Integer maxPlayers) {
@@ -338,11 +319,9 @@ public final class SculkClient {
         return state == null ? null : state.joinUri();
     }
 
-    // ------------------------------------------------------------------ 事件流
-
     /**
      * 订阅隧道更新：首条是当前状态快照，之后状态/事件交错。
-     * 回调在内部守护线程上执行，别在里面做重活。
+     * 回调在内部守护线程上执行，不要在回调中做耗时操作。
      */
     public static Watcher watch(TunnelService service, Consumer<TunnelUpdate> listener) {
         return watch(service, listener, null);
@@ -366,11 +345,10 @@ public final class SculkClient {
     }
 
     /**
-     * 事件流句柄：关掉它会释放 Rust 侧订阅并结束内部线程。
+     * 事件流句柄：关闭时释放 Rust 侧订阅并结束内部线程。
      *
-     * <p>注意退出顺序：{@code recv()} 是阻塞的 FFI 调用，{@code interrupt()} 打不断它，
-     * 所以「先 close() 再 stop(service)/closeNode()」是最稳的收尾顺序——close() 会立刻
-     * 释放订阅对象，Rust 侧随之让 recv 返回 null，线程自然退出。
+     * <p>收尾顺序：{@code recv()} 是阻塞的 FFI 调用，{@code interrupt()} 打不断它，所以要先 close()
+     * 再 stop(service)/closeNode()：close() 立刻释放订阅对象，Rust 侧随之让 recv 返回 null，线程自然退出。
      */
     public interface Watcher extends AutoCloseable {
         @Override
@@ -460,15 +438,13 @@ public final class SculkClient {
             // 立即释放订阅对象：Rust 侧随后让阻塞中的 recv 返回 null
             release();
             Thread current = thread;
-            // 在事件线程内部回调 close() 时不能 interrupt 自己：中断标记会让接下来
-            // stop()/get(2s) 之类可中断的等待立刻抛 InterruptedException，隧道就停不干净。
+            // 在事件线程内回调 close() 时不能 interrupt 自己：中断标记会让随后
+            // stop()/get(2s) 这类可中断等待立刻抛 InterruptedException，隧道就停不干净。
             if (current != null && current != Thread.currentThread()) {
                 current.interrupt();
             }
         }
     }
-
-    // ------------------------------------------------------------------ 多服务 Host 节点
 
     /** 多服务节点的创建参数。 */
     public static NodeOptions nodeOptions(byte[] secretKey, String relayUrl, long unauthenticatedConnectionsMax) {
@@ -587,8 +563,6 @@ public final class SculkClient {
         return toByteArray(handle.serviceId());
     }
 
-    // ------------------------------------------------------------------ 持久化
-
     /** 应用数据目录（{@code {data_dir}/sculk/}）。 */
     public static String dataDir() throws ScuLkException {
         ensureLoaded();
@@ -679,9 +653,7 @@ public final class SculkClient {
         return new Profile(host, join, relay);
     }
 
-    // ------------------------------------------------------------------ LAN
-
-    /** 开始监听 Minecraft LAN 公告（224.0.2.60:4445），发现可连接的本机服务后结束。调用方负责 close()。 */
+    /** 开始监听 Minecraft LAN 公告（224.0.2.60:4445），发现可连接的本机服务后结束；调用方负责 close()。 */
     public static LanScanner lanScannerStart() throws ScuLkException {
         ensureLoaded();
         return SculkFfi.lanScannerStart();
@@ -692,8 +664,6 @@ public final class SculkClient {
         ensureLoaded();
         return SculkFfi.lanBroadcasterStart(name, (short) port);
     }
-
-    // ------------------------------------------------------------------ 小工具
 
     private static byte[] toByteArray(List<Byte> raw) {
         if (raw == null) {
@@ -718,7 +688,7 @@ public final class SculkClient {
         return out;
     }
 
-    /** 必填字段：长度不对立刻报错，别拖到 Rust 侧。 */
+    /** 必填字段：长度不符立即报错，不等 Rust 侧处理。 */
     private static List<Byte> requiredBytes(byte[] raw, int expected, String field) {
         if (raw == null) {
             throw new IllegalArgumentException(field + " 不能为 null（需要 " + expected + " 字节）");
@@ -729,16 +699,14 @@ public final class SculkClient {
         return toByteList(raw);
     }
 
-    /** 可选字段：null 表示「让 Rust 侧自己生成/使用默认值」。 */
+    /** 可选字段：null 表示交给 Rust 侧生成或使用默认值。 */
     private static List<Byte> optionalBytes(byte[] raw, int expected, String field) {
         return raw == null ? null : requiredBytes(raw, expected, field);
     }
 
     /**
-     * 同步等待一个 FFI future 完成。
-     *
-     * <p><b>阻塞调用</b>：内部 {@code join()} 会一直等到 Rust 侧返回。不要在 Minecraft
-     * 主线程调用；主线程要么用返回 future 的异步接口，要么把这里放到后台线程。
+     * 同步等待 FFI future 完成，内部 {@code join()} 会一直阻塞到 Rust 侧返回。
+     * 不要在 Minecraft 主线程调用；主线程要么用返回 future 的异步接口，要么把这段调用放到后台线程。
      */
     private static <T> T await(CompletableFuture<T> future) throws ScuLkException {
         try {

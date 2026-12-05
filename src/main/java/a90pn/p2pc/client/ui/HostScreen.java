@@ -34,10 +34,8 @@ public class HostScreen extends BaseScreen {
 
     private static volatile HostScreen active;
     /**
-     * 记忆「开放局域网之前」的正版验证设置。
-     *
-     * <p>房间页可能被关掉再打开（暂停菜单里的「管理房间」），而 Minecraft 没有 API 能查
-     * 出原始值，所以由创建房间的 {@link HostUI} 记一次，重开时沿用。</p>
+     * 记下开放局域网前的正版验证设置：Minecraft 没有查询原值的 API，
+     * 房间页关闭再打开（暂停菜单 →「管理房间」）时沿用此值。
      */
     private static volatile Boolean rememberedOnlineMode;
 
@@ -51,7 +49,6 @@ public class HostScreen extends BaseScreen {
     private Component playersText = Component.literal("当前在线：0");
     private int players;
     private boolean stopped;
-    /** 内容区顶部（竖排布局的基准线）。 */
     private int top;
     private Component portText = Component.literal("端口 0");
 
@@ -71,7 +68,7 @@ public class HostScreen extends BaseScreen {
         return new HostScreen(parent, port, remembered == null ? true : remembered);
     }
 
-    /** 由 HostUI 传给 SculkManager 的回调转发到这里（事件在隧道线程上）。 */
+    /** HostUI 注册的回调转发入口；事件在隧道线程上。 */
     public static void pushEvent(MassageKind kind, String message, String reason) {
         Minecraft.getInstance().execute(() -> {
             HostScreen screen = active;
@@ -135,7 +132,7 @@ public class HostScreen extends BaseScreen {
         }
     }
 
-    /** 管理器（模组没初始化/没传进来时返回 null，界面照常显示，只是不刷新）。 */
+    /** 取管理器；未初始化时返回 null，界面照常显示但不刷新。 */
     private static SculkManager manager() {
         P2PC mod = P2PC.getInstance();
         return mod == null ? null : mod.getSculkManager();
@@ -160,7 +157,7 @@ public class HostScreen extends BaseScreen {
         }
         this.stopped = true;
 
-        // 收隧道最多会阻塞两秒（stop().get(2s)），不能卡在客户端主线程上。
+        // 收隧道最多阻塞两秒（stop().get(2s)），不能卡在客户端主线程上。
         Thread cleanup = new Thread(() -> {
             SculkManager manager = manager();
             if (manager != null) {

@@ -13,10 +13,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.GameType;
 
 /**
- * Mod Menu 里的模组设置页：改的是「下次开房间的默认值」和几个联机开关。
- *
- * <p>所有改动即时写入 {@code config/p2pc-client.properties}，不需要点保存；
- * 正在进行的房间不受影响，下次打开设置页才生效。</p>
+ * 模组设置页：修改下次开房间的默认值和联机开关。
+ * 改动即时写入 {@code config/p2pc-client.properties}，不影响正在进行的房间。
  */
 public class P2PCConfigScreen extends BaseScreen {
     private static final int WIDGET_WIDTH = 220;
@@ -38,7 +36,6 @@ public class P2PCConfigScreen extends BaseScreen {
         this.top = this.height / 2 - 92;
         int y = this.top;
 
-        // 默认端口
         this.portBox = new EditBox(this.font, x, y, WIDGET_WIDTH, 20, Component.literal("默认端口"));
         this.portBox.setValue(Integer.toString(HostSettings.lastPort()));
         this.portBox.setMaxLength(5);
@@ -52,13 +49,12 @@ public class P2PCConfigScreen extends BaseScreen {
                     HostSettings.setLastPort(port);
                 }
             } catch (NumberFormatException ignored) {
-                // 输入还没成形，忽略
+                // 输入尚未成形，忽略
             }
         });
         y += ROW;
         this.addRenderableWidget(this.portBox);
 
-        // 游戏模式
         y += ROW;
         this.addRenderableWidget(Cycles.cycle(type -> Component.literal(displayName(type)),
                 HostSettings.gameMode(),
@@ -66,25 +62,22 @@ public class P2PCConfigScreen extends BaseScreen {
                 (button, value) -> HostSettings.setGameMode(value),
                 GameType.SURVIVAL, GameType.CREATIVE, GameType.ADVENTURE, GameType.SPECTATOR));
 
-        // 允许作弊
         y += ROW;
         this.addRenderableWidget(CycleButton.onOffBuilder(HostSettings.allowCommands())
                 .create(x, y, WIDGET_WIDTH, 20, Component.literal("允许作弊"),
                         (button, value) -> HostSettings.setAllowCommands(value)));
 
-        // 允许离线玩家
         y += ROW;
         this.addRenderableWidget(CycleButton.onOffBuilder(HostSettings.allowOfflinePlayers())
                 .create(x, y, WIDGET_WIDTH, 20, Component.literal("允许离线玩家"),
                         (button, value) -> HostSettings.setAllowOfflinePlayers(value)));
 
-        // PvP
         y += ROW;
         this.addRenderableWidget(CycleButton.onOffBuilder(HostSettings.pvp())
                 .create(x, y, WIDGET_WIDTH, 20, Component.literal("启用 PvP"),
                         (button, value) -> HostSettings.setPvp(value)));
 
-        // 服务器描述 / 局域网公告名
+        // 服务器描述同时用作局域网公告名
         y += ROW;
         this.motdBox = new EditBox(this.font, x, y, WIDGET_WIDTH, 20, Component.literal("服务器描述"));
         this.motdBox.setValue(HostSettings.motd());
@@ -92,13 +85,11 @@ public class P2PCConfigScreen extends BaseScreen {
         this.motdBox.setResponder(HostSettings::setMotd);
         this.addRenderableWidget(this.motdBox);
 
-        // 局域网公告
         y += ROW;
         this.addRenderableWidget(CycleButton.onOffBuilder(HostSettings.lanAnnounce())
                 .create(x, y, WIDGET_WIDTH, 20, Component.literal("在局域网列表公告"),
                         (button, value) -> HostSettings.setLanAnnounce(value)));
 
-        // 完成
         y += ROW + 8;
         this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> this.onClose())
                 .bounds(x, y, WIDGET_WIDTH, 20)
@@ -110,7 +101,6 @@ public class P2PCConfigScreen extends BaseScreen {
         Gfx.centeredText(guiGraphics, this.font, this.title, this.width / 2, Math.max(8, this.top - 34),
                 0xFFFFFF);
         int x = this.width / 2 - WIDGET_WIDTH / 2;
-        // 每行左边的小标签
         Gfx.text(guiGraphics, this.font, "默认端口", x, this.top - 10, 0xA0A0A0);
         Gfx.centeredText(guiGraphics, this.font,
                 Component.literal("加入别人的世界时，可把本机隧道入口公告到局域网列表"),

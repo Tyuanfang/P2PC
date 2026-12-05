@@ -27,8 +27,8 @@ public class P2PCClient implements net.fabricmc.api.ClientModInitializer {
 	private P2PCClient() {}
 *///?}
 	/**
-	 * 注册客户端钩子。Fabric 走 Fabric API 的事件，Forge/NeoForge 走各自的 EVENT_BUS。
-	 * 三个加载器最终都落到同一组回调方法上，业务逻辑不重复。
+	 * 注册客户端钩子：Fabric 用 Fabric API 事件，Forge/NeoForge 用各自的 EVENT_BUS，
+	 * 三个加载器共用同一组回调。
 	 */
 	public static void init() {
 		//? if fabric {
@@ -120,29 +120,26 @@ public class P2PCClient implements net.fabricmc.api.ClientModInitializer {
 	//?}
 	*///?}
 
-	/**
-	 * 离开服务器/世界时把隧道收掉：否则管理器会一直开着 watch，
-	 * 连接状态日志刷个不停（连接被拒、断线、退出世界都会走到这里）。
-	 */
+	/** 断开服务器或退出世界时关闭隧道，否则管理器会持续 watch 并刷连接状态日志。 */
 	private static void onDisconnect() {
 		LanAnnouncer.stop();
 		a90pn.p2pc.Sculk.SculkManager manager = P2PC.manager();
 		if (manager == null) {
 			return;
 		}
-		// close() 内部会 stop().get(2s)，在客户端线程上直接调会卡住断开流程，放后台线程。
+		// close() 内部 stop().get(2s)，主线程调用会卡住断开流程，改到后台线程。
 		Thread cleanup = new Thread(() -> {
 			try {
 				manager.close();
 			} catch (RuntimeException ignored) {
-				// 断开时收尾失败无碍：下次连接会重建服务对象
+			// 断开时收尾失败无碍：下次连接会重建服务对象
 			}
 		}, "p2pc-disconnect-close");
 		cleanup.setDaemon(true);
 		cleanup.start();
 	}
 
-	/** 每个界面初始化完成后注入我们的入口按钮。 */
+	/** 界面初始化完成后注入入口按钮。 */
 	private static void onScreenInit(Screen screen) {
 		if (screen instanceof TitleScreen) {
 			List<AbstractWidget> buttons = a90pn.p2pc.compat.Widgets.buttons(screen);
@@ -150,7 +147,7 @@ public class P2PCClient implements net.fabricmc.api.ClientModInitializer {
 			if (buttons.stream().anyMatch(widget -> widget instanceof PearlButton)) {
 				return;
 			}
-			// 贴在按钮列的右侧、和第二个按钮（多人游戏）同一行，和原版布局保持一条线。
+			// 与第二个按钮（多人游戏）同行，贴在按钮列右侧，保持原版布局。
 			AbstractWidget anchor = buttons.size() > 1 ? buttons.get(1) : null;
 			int x = anchor != null ? anchor.getX() + anchor.getWidth() + 8 : screen.width - 40;
 			int y = anchor != null ? anchor.getY() : screen.height / 2 - 10;
@@ -162,10 +159,8 @@ public class P2PCClient implements net.fabricmc.api.ClientModInitializer {
 	}
 
 	/**
-	 * 把原版「对局域网开放」按钮换成我们的入口：原位、原文字，点开是带 P2PC 选项的创建房间页。
-	 *
-	 * <p>注意：世界已经开放到局域网后，原版会把槽位换成「举报玩家」（isPublished 分支），
-	 * 所以两种文字都要认；此时按钮文字换成「管理房间」，点开是房间管理页。</p>
+	 * 用 P2PC 入口替换原版「对局域网开放」按钮，原位、原文字。
+	 * 世界已开放时原版会换成「举报玩家」（isPublished 分支），两种文字都要匹配，并改显示「管理房间」。
 	 */
 	private static void replaceShareToLanButton(Screen screen) {
 		List<AbstractWidget> buttons = a90pn.p2pc.compat.Widgets.buttons(screen);
@@ -182,7 +177,7 @@ public class P2PCClient implements net.fabricmc.api.ClientModInitializer {
 			}
 			String text = widget.getMessage().getString();
 			if (text.equals(expectedShare) || text.equals(expectedReport)) {
-				// 原版按钮已经用不上了：藏起来，别让点击穿透到它。
+				// 隐藏原版按钮，避免点击穿透。
 				widget.visible = false;
 				widget.active = false;
 				boolean hosting = isHosting();
@@ -193,8 +188,8 @@ public class P2PCClient implements net.fabricmc.api.ClientModInitializer {
 			}
 		}
 
-		// 兼容别的「自定义局域网联机」模组：它们可能把原版按钮的文字/位置也改掉了，
-		// 这时按文字找不到槽位。如果正在开房间，就在按钮列最下面补一个管理入口，保证还能回去看邀请码。
+		// 其他自定义局域网模组可能改掉原版按钮文字，导致按文字找不到槽位；
+		// 开房时在按钮列末尾补一个管理入口，保证能回去查看邀请码。
 		boolean hosting = isHosting();
 		if (!hosting || buttons.isEmpty()) {
 			return;
@@ -218,7 +213,7 @@ public class P2PCClient implements net.fabricmc.api.ClientModInitializer {
 				hosting ? HostScreen.reopen(parent) : new HostUI(Component.empty(), parent));
 	}
 
-	/** 当前是否在开房间（管理器还没初始化时按「不是」处理，避免空指针）。 */
+	/** 当前是否在开房间；管理器未初始化时视为否。 */
 	private static boolean isHosting() {
 		a90pn.p2pc.Sculk.SculkManager manager = P2PC.manager();
 		return manager != null && manager.getStatus() == SculkStatues.HOST;

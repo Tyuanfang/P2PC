@@ -3,11 +3,8 @@ package a90pn.p2pc.client;
 import java.util.Locale;
 
 /**
- * 界面文案工具：把 Rust / Java 侧抛上来的英文错误翻译成中文。
- *
- * <p>sculk 的错误分类（{@code ScuLkError}）在 Java 侧是 {@code ScuLkException} 的静态子类，
- * 其 message 来自 Rust 的 {@code Display} 实现，全是英文；底层 iroh / 标准库的 I/O 文案
- * 也会原样透传。这里做一次集中翻译，查不到的保持原样（至少不会丢信息）。</p>
+ * 界面文案工具：把 Rust / Java 侧的英文错误翻译成中文。
+ * sculk 的 {@code ScuLkException} 及底层 iroh / I/O 文案均为英文，由本类集中翻译；查不到时原样返回。
  */
 public final class UiText {
 
@@ -20,9 +17,7 @@ public final class UiText {
     private UiText() {
     }
 
-    /**
-     * 翻译一条错误信息；查不到时原样返回（空值返回「未知错误」）。
-     */
+    /** 翻译一条错误信息；查不到时原样返回，空值返回「未知错误」。 */
     public static String error(String raw) {
         if (raw == null || raw.isBlank()) {
             return "未知错误";
@@ -36,9 +31,7 @@ public final class UiText {
         return translated != null ? translated : text;
     }
 
-    /**
-     * 把「中文摘要 + 英文细节」拼成一句可读的提示。
-     */
+    /** 把「中文摘要 + 英文细节」拼成一句可读提示。 */
     public static String detail(String message, String reason) {
         if (reason == null || reason.isBlank()) {
             return message == null || message.isBlank() ? "未知错误" : message;

@@ -117,6 +117,14 @@ plugins.withId("java") {
     tasks.withType<ProcessResources>().configureEach {
         from(preparedNatives) { into("natives") }
 
+        // mixin 配置里的 compatibilityLevel 必须 >= mixin 类自身的 class 版本：
+        // 1.21.x 用 Java 22 编译，26.x 用 Java 25 编译，这里按节点替换占位符。
+        // （Stonecutter 的注释预处理只作用于 Java 源码，资源文件只能走 Gradle 过滤。）
+        val mixinJavaLevel = if (stonecutter.current.version.startsWith("26.")) "JAVA_25" else "JAVA_22"
+        filesMatching("p2pc.mixins.json") {
+            expand("mixinJavaLevel" to mixinJavaLevel)
+        }
+
         val missingPlatforms = mutableListOf<String>()
         nativePlatforms.forEach { (platform, libraryName) ->
             val staged = preparedNatives.resolve("$platform/$libraryName")

@@ -31,12 +31,7 @@ public final class HostSettings {
     private static boolean allowCommands;
     private static boolean pvp = true;
     private static String motd = "P2PC 房间";
-    /**
-     * 加入别人的世界后，是否把「本地隧道入口」以原版 LAN 公告的形式广播出去。
-     *
-     * <p>开着的话，多人游戏列表里会多出一条 P2PC 房间，可以像普通局域网世界一样点进去；
-     * 也不用担心和别的自定义局域网模组打架——公告内容各写各的，只是列表里多一项。</p>
-     */
+    /** 加入世界后是否把本地隧道入口以原版 LAN 公告广播出去（多人列表多出一条 P2PC 房间）。 */
     private static boolean lanAnnounce = true;
 
     private HostSettings() {
@@ -177,7 +172,7 @@ public final class HostSettings {
                 properties.store(out, "p2pc client settings");
             }
         } catch (IOException ignored) {
-            // 设置写不进去不影响本次房间，下次启动退回默认值。
+            // 写入失败不影响本次房间，下次启动退回默认值。
         }
     }
 }

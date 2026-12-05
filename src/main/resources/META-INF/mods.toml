@@ -13,6 +13,9 @@ ${description}
 logoFile = "assets/${id}/icon.png"
 logoBlur = false
 
+[[mixins]]
+config = "p2pc.mixins.json"
+
 [[dependencies.${id}]]
 modId = "forge"
 mandatory = true

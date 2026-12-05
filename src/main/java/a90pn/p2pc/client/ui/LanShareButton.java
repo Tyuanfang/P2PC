@@ -11,8 +11,8 @@ public class LanShareButton extends Button {
         super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
     }
 
-    // 1.21.11 起 AbstractButton.renderWidget 是 final 的，子类只能实现 renderContents
-    //（26.3 又改名成 extractContents）：这里手动画原版按钮底图 + 居中文字，保持和其它原版按钮一致。
+    // 1.21.11 起 AbstractButton.renderWidget 为 final，子类只能实现 renderContents（26.3 改名 extractContents）；
+    // 手绘原版按钮底图并居中文字，与其他原版按钮保持一致。
     //? if >=1.21.11 {
     /*//? if <26.3 {
     @Override

@@ -50,5 +50,9 @@ replay_*.log
 sculk/sculk-main/target/
 sculk/sculk-main/**/*.log
 
+# 发布凭证
+publish.env
+
 # 本地构建日志
 *.log
+/.agents/

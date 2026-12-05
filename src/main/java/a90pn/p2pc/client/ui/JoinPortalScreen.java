@@ -44,7 +44,7 @@ public class JoinPortalScreen extends BaseScreen {
     private final Screen parent;
     private final long openedAt = Time.millis();
 
-    /** 本次加入用的管理器；startJoin 里赋值，fail()/onClose() 收尾时可能为 null。 */
+    /** 本次加入用的管理器；startJoin 中赋值，收尾时可能为 null。 */
     private SculkManager manager;
 
     private boolean started;
@@ -52,7 +52,7 @@ public class JoinPortalScreen extends BaseScreen {
     private boolean failed;
     private boolean entered;
     private boolean igniteSoundPlayed;
-    /** 贴图动画是否已经开始（spritesheet 模式下只 restart 一次）。 */
+    /** 贴图动画是否已开始（sprite sheet 模式下只 restart 一次）。 */
     private boolean spriteBuildStarted;
     private boolean spriteSwirlStarted;
     private long connectedAt;
@@ -83,17 +83,17 @@ public class JoinPortalScreen extends BaseScreen {
         }
         this.manager = manager;
         SculkStatues state = manager.getStatus();
-        // 正在开房间时不能再加入：直接报错，别动房间
+        // 正在开房间时不能加入：直接报错，不改动房间。
         if (state == SculkStatues.HOST) {
             this.abortWithError("你正在开房间，请先停止房间再加入别人的世界");
             return;
         }
-        // 上一次的加入/错误状态先复位，否则 join 会直接返回、这里只能干等超时
+        // 先复位上一次的加入/错误状态，否则 join 直接返回，只能等超时。
         if (state == SculkStatues.JOIN || state == SculkStatues.ERROR) {
             try {
                 manager.close();
             } catch (Throwable ignored) {
-                // 复位失败也继续尝试
+                // 复位失败仍继续尝试
             }
         }
         manager.join(
@@ -165,8 +165,8 @@ public class JoinPortalScreen extends BaseScreen {
             return;
         }
         String address = "127.0.0.1:" + LOCAL_PORT;
-        // 普通的登录连接：TransferState 必须传 null——传非 null 会被原版当成「转移连接」，
-        // 服务器会直接回「此服务器不接受转移」。parent 用标题界面，断开时不要退回这个过场页。
+        // TransferState 必须传 null：非 null 会被原版当作「转移连接」，服务器会回「不接受转移」。
+        // parent 用标题界面，断开时不要退回这个过场页。
         ConnectScreen.startConnecting(
                 this.parent,
                 minecraft,
@@ -188,7 +188,7 @@ public class JoinPortalScreen extends BaseScreen {
         }
     }
 
-    /** 收隧道最多会阻塞两秒，放后台线程做，别卡住客户端主线程。 */
+    /** 收隧道最多阻塞两秒，放后台线程，避免卡住客户端主线程。 */
     private void closeTunnelAsync() {
         SculkManager current = this.manager;
         if (current == null) {
@@ -216,10 +216,6 @@ public class JoinPortalScreen extends BaseScreen {
         }
     }
 
-    // ------------------------------------------------------------------
-    // 渲染
-    // ------------------------------------------------------------------
-
     @Override
     protected void drawContents(Object guiGraphics, int mouseX, int mouseY, float partialTick) {
         long now = Time.millis();
@@ -234,7 +230,7 @@ public class JoinPortalScreen extends BaseScreen {
         float lastBlockAt = BLOCK_START_MS + (FRAME.length - 1) * BLOCK_STEP_MS;
         boolean ignited = elapsed >= lastBlockAt + IGNITE_MS * 0.35F;
 
-        // 有美术资源时走 sprite sheet（逐帧贴图）；资源缺失则退回下面这套程序化绘制。
+        // 有美术资源时走 sprite sheet；缺失则退回程序化绘制。
         if (AnimSheet.PORTAL_BUILD.available()) {
             this.drawPortalSprite(guiGraphics, block, originX, originY);
         } else {
@@ -260,8 +256,7 @@ public class JoinPortalScreen extends BaseScreen {
                 continue;
             }
             int cell = FRAME[i];
-            // FRAME 里存的是「格子编号」（0..COLS*ROWS-1，按行优先），拆成列/行：
-            // 列 = cell % COLS，行 = cell / COLS（整数除法就是要的行号，不要改成小数）。
+            // FRAME 存格子编号（0..COLS*ROWS-1，行优先）：列 = cell % COLS，行 = cell / COLS（整数除法）。
             int column = cell % COLS;
             int row = cell / COLS;
             float x = originX + column * block;
@@ -323,10 +318,7 @@ public class JoinPortalScreen extends BaseScreen {
         }
     }
 
-    /**
-     * 贴图版传送门：先播 {@link AnimSheet#PORTAL_BUILD}（16 帧逐块搭建），
-     * 播完后门框完成、内部换成 {@link AnimSheet#PORTAL_SWIRL} 循环漩涡。
-     */
+    /** 贴图版传送门：先播 {@link AnimSheet#PORTAL_BUILD}（16 帧逐块搭建），完成后换成 {@link AnimSheet#PORTAL_SWIRL} 循环漩涡。 */
     private void drawPortalSprite(Object guiGraphics, float block, float originX, float originY) {
         if (!this.spriteBuildStarted) {
             this.spriteBuildStarted = true;

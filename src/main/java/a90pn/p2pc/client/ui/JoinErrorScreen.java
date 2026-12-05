@@ -29,7 +29,7 @@ public class JoinErrorScreen extends BaseScreen {
 
     private static final ItemStack TNT = new ItemStack(Items.TNT);
 
-    /** 静态文案：drawContents 每帧都会跑到，别在里面 new Component。 */
+    /** 静态文案：drawContents 每帧执行，避免每帧 new Component。 */
     private static final Component TITLE_TEXT = Component.literal("连接失败");
     private static final Component HINT_TEXT = Component.literal("检查邀请码是否过期，或让房主重新分享");
     private static final Component HELP_TEXT = Component.literal(UiText.HELP_LINE);
@@ -37,12 +37,12 @@ public class JoinErrorScreen extends BaseScreen {
     private final Screen parent;
     private final String errorMessage;
     private final long openedAt = Time.millis();
-    /** 错误文本的折行结果：在 init() 里算一次，别每帧都调用 font.split。 */
+    /** 错误文本折行结果：在 init() 中计算一次，避免每帧调用 font.split。 */
     private List<FormattedCharSequence> errorLines = List.of();
 
     private boolean boomed;
     private boolean playedSound;
-    /** 贴图动画是否已经开始（sprite sheet 模式下只 restart 一次）。 */
+    /** 贴图动画是否已开始（sprite sheet 模式下只 restart 一次）。 */
     private boolean fuseSpriteStarted;
     private boolean blastSpriteStarted;
 
@@ -54,7 +54,7 @@ public class JoinErrorScreen extends BaseScreen {
 
     @Override
     protected void init() {
-        // 按钮放底部，避免和错误文本（行数不定）重叠。
+        // 按钮放底部，避免与行数不定的错误文本重叠。
         this.addRenderableWidget(Button.builder(Component.literal("返回主界面"), button -> this.onClose())
                 .bounds(this.width / 2 - 100, this.height - 34, 200, 20)
                 .build());
@@ -100,7 +100,7 @@ public class JoinErrorScreen extends BaseScreen {
         } else {
             long since = t - DROP_MS;
             if (AnimSheet.TNT_BLAST.available()) {
-                // 贴图爆炸，另外叠一层全屏白闪增加冲击感
+                // 贴图爆炸，另叠一层全屏白闪增强冲击感
                 if (since < 120L) {
                     int alpha = (int) (220 * (1.0F - since / 120.0F));
                     Gfx.fill(guiGraphics, 0, 0, this.width, this.height, (alpha << 24) | 0xFFFFFF);

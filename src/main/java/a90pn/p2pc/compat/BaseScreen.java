@@ -7,10 +7,9 @@ import net.minecraft.network.chat.Component;
  * 跨版本界面基类。
  *
  * <p>26.3 把 {@code Screen.render(GuiGraphics, int, int, float)} 换成了
- * {@code extractRenderState(GuiGraphicsExtractor, int, int, float)}。子类只需要实现
- * {@link #drawContents(Object, int, int, float)}，把「原版背景 + 控件已经画完之后」要补的内容
- * 画上去即可；绘制对象按 {@code Object} 传递，配合 {@link Gfx} / {@link Textures} / {@link Render}
- * 使用。</p>
+ * {@code extractRenderState(GuiGraphicsExtractor, int, int, float)}，子类只实现
+ * {@link #drawContents(Object, int, int, float)} 即可；绘制对象按 {@code Object} 传递，配合
+ * {@link Gfx} / {@link Textures} / {@link Render} 使用。
  */
 public abstract class BaseScreen extends Screen {
     protected BaseScreen(Component title) {

@@ -20,7 +20,7 @@ import net.minecraft.network.chat.Component;
 public class JoinUI extends BaseScreen {
     private static final int WIDGET_WIDTH = 220;
 
-    /** 静态文案：drawContents 每帧都会跑，别在里面 new Component。 */
+    /** 静态文案：drawContents 每帧执行，避免每帧 new Component。 */
     private static final Component TITLE_TEXT = Component.literal("加入世界");
     private static final Component HINT_TEXT = Component.literal("粘贴好友分享的邀请码");
     private static final Component TRUST_TEXT = Component.literal("只连接你信任的人分享的邀请码");
@@ -100,12 +100,12 @@ public class JoinUI extends BaseScreen {
             return;
         }
         try (JoinUri parsed = SculkClient.parseJoinUri(code)) {
-            // 只做一次本地校验，解析成功就能进传送门页
+            // 只做一次本地校验，解析成功即可进入传送门页
         } catch (ScuLkException error) {
             this.showError("邀请码无效：" + error.getMessage(), 1600L);
             return;
         } catch (Throwable ignored) {
-            // 原生库问题留给传送门页与错误页处理
+            // 原生库异常留给传送门页和错误页处理
         }
         Minecraft minecraft = this.minecraft;
         if (minecraft != null) {
