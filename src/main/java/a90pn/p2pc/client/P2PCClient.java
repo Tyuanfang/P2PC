@@ -26,6 +26,7 @@ public class P2PCClient implements net.fabricmc.api.ClientModInitializer {
 /*public final class P2PCClient {
 	private P2PCClient() {}
 *///?}
+
 	/**
 	 * 注册客户端钩子：Fabric 用 Fabric API 事件，Forge/NeoForge 用各自的 EVENT_BUS，
 	 * 三个加载器共用同一组回调。
@@ -147,10 +148,10 @@ public class P2PCClient implements net.fabricmc.api.ClientModInitializer {
 			if (buttons.stream().anyMatch(widget -> widget instanceof PearlButton)) {
 				return;
 			}
-			// 与第二个按钮（多人游戏）同行，贴在按钮列右侧，保持原版布局。
+			// 与原版图标列同列：按钮列右边缘 +4px（对照「辅助功能设置」图标 317,192）。
 			AbstractWidget anchor = buttons.size() > 1 ? buttons.get(1) : null;
-			int x = anchor != null ? anchor.getX() + anchor.getWidth() + 8 : screen.width - 40;
-			int y = anchor != null ? anchor.getY() : screen.height / 2 - 10;
+			int x = anchor != null ? anchor.getX() + anchor.getWidth() + 4 : screen.width / 2 + 104;
+			int y = anchor != null ? anchor.getY() : screen.height / 4 + 72;
 			buttons.add(new PearlButton(x, y, Component.empty(), Component.literal("加入世界"),
 					button -> a90pn.p2pc.compat.ScreenSwap.to(Minecraft.getInstance(), new JoinUI(Component.empty(), screen))));
 		} else if (screen instanceof PauseScreen && Minecraft.getInstance().getSingleplayerServer() != null) {
