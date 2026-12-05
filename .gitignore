@@ -56,4 +56,3 @@ publish.env
 # 本地构建日志
 *.log
 /.agents/
-/CHANGELOG.md
