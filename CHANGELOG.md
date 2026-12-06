@@ -1,8 +1,7 @@
-feat(社交界面与发布): 新增 P2PC 连接列表并补充发布流程脚本
-
-1. 新增 SocialScreenBadge，在社交界面按原版玩家列表几何位置绘制 P2PC 连接行，展示对端 ID 前 8 位、连接类型与延迟
-2. 调整主界面加入世界按钮坐标，使其与原版图标列对齐
-3. 新增 scripts/publish.ps1 发布脚本，支持 DryRun 与 ReleaseType 参数
-4. 新增 publish.env.example 凭证模板，并在 gitignore 中忽略本地 CHANGELOG.md
+fix(ui): 优化联机界面文案和房间页布局
+1. 调整正版验证与邀请码相关提示文案
+2. 精简加入世界界面的邀请码提示
+3. 重构房间页纵向布局避免文字与按钮重叠
+4. 更新房间状态和帮助文案
 
 无相关 issue
