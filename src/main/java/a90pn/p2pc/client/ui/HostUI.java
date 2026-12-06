@@ -85,8 +85,8 @@ public class HostUI extends BaseScreen {
 
         this.addRenderableWidget(CycleButton.onOffBuilder(this.offline)
                 .withTooltip(value -> net.minecraft.client.gui.components.Tooltip.create(value
-                        ? Component.literal("关闭正版验证：没有正版账号的玩家也能进来")
-                        : Component.literal("保持正版验证：只有正版账号能进来")))
+                        ? Component.literal("关闭正版验证：允许盗版玩家进入")
+                        : Component.literal("保持正版验证：只有正版玩家可进入（推荐）")))
                 .create(this.leftX, this.top + 100, COLUMN, 20, Component.literal("允许离线玩家"),
                         (button, value) -> this.offline = value));
 
@@ -218,7 +218,7 @@ public class HostUI extends BaseScreen {
         Gfx.text(guiGraphics, this.font, "启用 PvP", this.rightX, this.top + 89, label);
 
         boolean isError = System.currentTimeMillis() < this.errorUntil;
-        String hint = isError ? this.errorText : "创建后这里会生成邀请码，朋友用它加入";
+        String hint = isError ? this.errorText : "创建以生成邀请码";
         Gfx.centeredText(guiGraphics, this.font, Component.literal(hint),
                 this.width / 2, this.top + 192, isError ? 0xFF5555 : 0x808080);
     }

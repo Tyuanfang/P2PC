@@ -27,9 +27,9 @@ import java.util.List;
 public class HostScreen extends BaseScreen {
     private static final int WIDGET_WIDTH = 220;
 
-    private static final Component TITLE = Component.literal("房间已开启");
-    private static final Component PUBLISH_WARNING = Component.literal("不要将链接随意发布在网络上");
-    private static final Component COPY_TIP = Component.literal("复制邀请码发给朋友，对方在标题界面点末影珍珠按钮加入");
+    private static final Component TITLE = Component.literal("房间已启用");
+    private static final Component PUBLISH_WARNING = Component.literal("请不要将链接随意发布在网络上");
+    private static final Component COPY_TIP = Component.literal("复制邀请码以发给朋友");
     private static final Component HELP = Component.literal(UiText.HELP_LINE);
 
     private static volatile HostScreen active;
@@ -49,8 +49,20 @@ public class HostScreen extends BaseScreen {
     private Component playersText = Component.literal("当前在线：0");
     private int players;
     private boolean stopped;
-    private int top;
     private Component portText = Component.literal("端口 0");
+
+    /** 纵向布局：从邀请码框到帮助行依次排开，避免文字压到按钮上。 */
+    private static final int CONTENT_HEIGHT = 175;
+    private int top;
+    private int inviteY;
+    private int copyY;
+    private int warnY;
+    private int statusY;
+    private int playersY;
+    private int backY;
+    private int stopY;
+    private int tipY;
+    private int helpY;
 
     public HostScreen(Screen parent, int port, boolean previousOnlineMode) {
         super(Component.literal("房间"));
@@ -101,23 +113,32 @@ public class HostScreen extends BaseScreen {
         active = this;
 
         int x = this.width / 2 - WIDGET_WIDTH / 2;
-        this.top = this.height / 2 - 90;
+        this.top = Math.max(20, (this.height - CONTENT_HEIGHT) / 2 + 14);
+        this.inviteY = this.top;
+        this.copyY = this.top + 24;
+        this.warnY = this.top + 50;
+        this.statusY = this.top + 64;
+        this.playersY = this.top + 76;
+        this.backY = this.top + 96;
+        this.stopY = this.top + 120;
+        this.tipY = this.top + 148;
+        this.helpY = this.top + 162;
         this.portText = Component.literal("端口 " + this.port);
 
-        this.inviteBox = new EditBox(this.font, x, this.top, WIDGET_WIDTH, 20, Component.literal("邀请码"));
+        this.inviteBox = new EditBox(this.font, x, this.inviteY, WIDGET_WIDTH, 20, Component.literal("邀请码"));
         this.inviteBox.setMaxLength(256);
         this.inviteBox.setEditable(false);
         this.inviteBox.setHint(Component.literal("正在建立隧道…").withStyle(ChatFormatting.GRAY));
         this.addRenderableWidget(this.inviteBox);
 
         this.addRenderableWidget(Button.builder(Component.literal("复制邀请码"), button -> this.copyInvite())
-                .bounds(x, this.top + 24, WIDGET_WIDTH, 20)
+                .bounds(x, this.copyY, WIDGET_WIDTH, 20)
                 .build());
         this.addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, button -> this.onClose())
-                .bounds(x, this.top + 96, WIDGET_WIDTH, 20)
+                .bounds(x, this.backY, WIDGET_WIDTH, 20)
                 .build());
         this.addRenderableWidget(Button.builder(Component.literal("停止房间"), button -> this.stopRoom())
-                .bounds(x, this.top + 120, WIDGET_WIDTH, 20)
+                .bounds(x, this.stopY, WIDGET_WIDTH, 20)
                 .build());
 
         SculkManager manager = manager();
@@ -214,14 +235,14 @@ public class HostScreen extends BaseScreen {
 
     @Override
     protected void drawContents(Object guiGraphics, int mouseX, int mouseY, float partialTick) {
-        int titleY = Math.max(8, this.top - 30);
+        int titleY = Math.max(8, this.top - 42);
         Gfx.centeredText(guiGraphics, this.font, TITLE, this.width / 2, titleY, 0xFFFFFF);
         Gfx.centeredText(guiGraphics, this.font, this.portText, this.width / 2, this.top - 14, 0x9C9C9C);
-        Gfx.centeredText(guiGraphics, this.font, PUBLISH_WARNING, this.width / 2, this.top + 48, 0xFF5555);
-        Gfx.centeredText(guiGraphics, this.font, this.statusText, this.width / 2, this.top + 62, this.statusColor);
-        Gfx.centeredText(guiGraphics, this.font, this.playersText, this.width / 2, this.top + 74, 0x9C9C9C);
-        Gfx.centeredText(guiGraphics, this.font, COPY_TIP, this.width / 2, this.top + 132, 0x707070);
-        Gfx.centeredText(guiGraphics, this.font, HELP, this.width / 2, this.top + 146, 0x707070);
+        Gfx.centeredText(guiGraphics, this.font, PUBLISH_WARNING, this.width / 2, this.warnY, 0xFF5555);
+        Gfx.centeredText(guiGraphics, this.font, this.statusText, this.width / 2, this.statusY, this.statusColor);
+        Gfx.centeredText(guiGraphics, this.font, this.playersText, this.width / 2, this.playersY, 0x9C9C9C);
+        Gfx.centeredText(guiGraphics, this.font, COPY_TIP, this.width / 2, this.tipY, 0x707070);
+        Gfx.centeredText(guiGraphics, this.font, HELP, this.width / 2, this.helpY, 0x707070);
     }
 
     @Override

@@ -22,8 +22,8 @@ public class JoinUI extends BaseScreen {
 
     /** 静态文案：drawContents 每帧执行，避免每帧 new Component。 */
     private static final Component TITLE_TEXT = Component.literal("加入世界");
-    private static final Component HINT_TEXT = Component.literal("粘贴好友分享的邀请码");
-    private static final Component TRUST_TEXT = Component.literal("只连接你信任的人分享的邀请码");
+    private static final Component HINT_TEXT = Component.literal("粘贴邀请码");
+    private static final Component TRUST_TEXT = Component.literal("请只连接你信任的人分享的邀请码");
 
     private final Screen parent;
     private EditBox codeBox;
@@ -43,7 +43,7 @@ public class JoinUI extends BaseScreen {
 
         this.codeBox = new EditBox(this.font, x, y, WIDGET_WIDTH, 20, Component.literal("邀请码"));
         this.codeBox.setMaxLength(128);
-        this.codeBox.setHint(Component.literal("在这里粘贴邀请码").withStyle(ChatFormatting.GRAY));
+        this.codeBox.setHint(Component.literal("粘贴邀请码").withStyle(ChatFormatting.GRAY));
         this.addRenderableWidget(this.codeBox);
 
         this.addRenderableWidget(Button.builder(Component.literal("加入世界"), button -> this.submit())
